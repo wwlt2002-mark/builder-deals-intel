@@ -87,8 +87,8 @@ export default async function AdminPage({
           </Link>
         </div>
         {params.expired ? <p className="summary">Expiry check complete. {params.expired} deals were marked expired.</p> : null}
-        {params.ingested ? <p className="summary">Source ingest complete. {params.ingested} candidates were checked.</p> : null}
-        {params.daily ? <p className="summary">Daily ops complete. {params.daily} source candidates were checked.</p> : null}
+        {params.ingested ? <p className="summary">Source catalog synced. No offers were checked.</p> : null}
+        {params.daily ? <p className="summary">Daily ops complete. Source catalog synced; no offers were checked.</p> : null}
         {params.affiliate ? <p className="summary">Affiliate pipeline status updated.</p> : null}
         {params.smoke ? <p className="summary">Production smoke check {params.smoke}.</p> : null}
       </section>
@@ -383,7 +383,7 @@ export default async function AdminPage({
           <article className="admin-row admin-row-wide">
             <div>
               <h3>Ingest monitored sources</h3>
-              <p className="summary">Syncs the source catalog, updates last-checked timestamps, and creates review candidates.</p>
+              <p className="summary">Syncs source names and URLs. Offer verification is a separate editorial step.</p>
             </div>
             <div className="admin-actions">
               <form action="/api/admin/maintenance/ingest-sources" method="post">

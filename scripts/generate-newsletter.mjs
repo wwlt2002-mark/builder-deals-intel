@@ -39,10 +39,16 @@ async function loadDealsFromProductionFeed() {
       ? payload.items.map((item) => item?._builder_deal).filter(Boolean)
       : [];
 
-    return deals.length ? deals : null;
+    if (!deals.length) {
+      throw new Error("Production feed has no deal details.");
+    }
+    return deals;
   } catch (error) {
-    console.warn(`Production feed unavailable; using local JSON: ${error.message}`);
-    return null;
+    if (process.env.NEWSLETTER_USE_LOCAL_JSON === "1") {
+      console.warn(`Production feed unavailable; using local JSON by explicit request: ${error.message}`);
+      return null;
+    }
+    throw error;
   } finally {
     clearTimeout(timeout);
   }
@@ -107,9 +113,20 @@ const productionDeals = databaseDeals ? null : await loadDealsFromProductionFeed
 const source = databaseDeals ? "postgres" : productionDeals ? "production_feed" : "json";
 const deals = (databaseDeals ?? productionDeals ?? (await loadDealsFromJson())).map(normalizeDeal);
 const featured = deals
-  .filter((deal) => deal.confidence_score >= 85)
+  .filter((deal) => {
+    const checkedAt = Date.parse(deal.last_checked_at);
+    return deal.confidence_score >= 85 &&
+      Number.isFinite(checkedAt) &&
+      checkedAt <= Date.now() &&
+      checkedAt >= Date.now() - 30 * 24 * 60 * 60 * 1000;
+  })
   .sort((a, b) => b.confidence_score - a.confidence_score)
   .slice(0, 10);
+
+if (!featured.length) {
+  console.warn("No deals checked in the past 30 days. Existing newsletter draft left unchanged.");
+  process.exit(0);
+}
 
 const body = [
   "# Top 10 Deals for Builders",
@@ -124,6 +141,7 @@ const body = [
     "",
     `- Price: ${deal.deal_price ?? "See terms"}`,
     `- Confidence: ${deal.confidence_score}%`,
+    `- Last checked: ${deal.last_checked_at}`,
     `- Open deal: ${siteUrl}/out/${deal.slug}?placement=newsletter_draft`,
     `- Verify source: ${deal.source_url}`,
     `- Risks: ${deal.risk_tags.join(", ") || "None listed"}`,
@@ -137,5 +155,15 @@ const body = [
   "Some links may be affiliate links. We may earn a commission at no extra cost to readers."
 ].join("\n");
 
-await fs.writeFile(outputPath, body);
-console.log(`Newsletter draft written to ${outputPath} from ${source}.`);
+const previous = await fs.readFile(outputPath, "utf8").catch((error) => {
+  if (error.code === "ENOENT") return null;
+  throw error;
+});
+const withoutGeneratedAt = (text) => text.replace(/^Generated: .*$/m, "Generated: [unchanged]");
+
+if (previous && withoutGeneratedAt(previous) === withoutGeneratedAt(body)) {
+  console.log("Newsletter content unchanged. Existing draft left untouched.");
+} else {
+  await fs.writeFile(outputPath, body);
+  console.log(`Newsletter draft written to ${outputPath} from ${source}.`);
+}

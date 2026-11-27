@@ -117,6 +117,15 @@ async function sendEmail(email, html, text) {
 }
 
 const draft = await fs.readFile(draftPath, "utf8");
+const generatedAt = draft.match(/^Generated: (.+)$/m)?.[1];
+const generatedTime = generatedAt ? Date.parse(generatedAt) : NaN;
+if (!Number.isFinite(generatedTime) || generatedTime > Date.now() ||
+    generatedTime < Date.now() - 24 * 60 * 60 * 1000) {
+  throw new Error("Newsletter draft is over 24 hours old or has no valid generated date. Review and regenerate before sending.");
+}
+if (!draft.includes("- Last checked: ")) {
+  throw new Error("Newsletter draft lacks source-check dates. Regenerate from recently checked deals before sending.");
+}
 const subscribers = await getSubscribers();
 const html = markdownToHtml(draft);
 const text = markdownToText(draft);
