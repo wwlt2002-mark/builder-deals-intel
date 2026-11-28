@@ -5,6 +5,11 @@ import type { Deal, DealCategory, DealStatus } from "./types";
 
 const deals = dealsJson as Deal[];
 
+export function isDealStale(deal: Deal, now = Date.now()) {
+  const checkedAt = Date.parse(deal.last_checked_at);
+  return !Number.isFinite(checkedAt) || checkedAt > now || now - checkedAt > 30 * 24 * 60 * 60 * 1000;
+}
+
 function normalizeDeal(row: Record<string, unknown>): Deal {
   return {
     id: String(row.id),

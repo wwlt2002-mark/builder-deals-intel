@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getCategoryLabel } from "@/lib/categories";
+import { isDealStale } from "@/lib/deals";
 import type { Deal } from "@/lib/types";
 
 export function DealCard({ deal, placement = "deal_card" }: { deal: Deal; placement?: string }) {
@@ -9,6 +10,7 @@ export function DealCard({ deal, placement = "deal_card" }: { deal: Deal; placem
         <span>{getCategoryLabel(deal.category)}</span>
         <span>{deal.source_type.replace("_", " ")}</span>
         <span className="confidence">{deal.confidence_score}% confidence</span>
+        {isDealStale(deal) ? <span>Source check overdue</span> : null}
       </div>
       <div>
         <h3>

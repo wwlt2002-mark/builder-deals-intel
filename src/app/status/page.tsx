@@ -56,7 +56,7 @@ export default async function StatusPage() {
       <section className="metric-row">
         <div className="metric">
           <strong>{featuredDeals.length}</strong>
-          <span>high-confidence live deals</span>
+          <span>published high-score listings</span>
         </div>
         <div className="metric">
           <strong>{reviewDeals.length}</strong>

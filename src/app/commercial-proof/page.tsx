@@ -79,7 +79,7 @@ export default async function CommercialProofPage() {
         </div>
         <div className="metric">
           <strong>{featuredDeals.length}</strong>
-          <span>high-confidence proof listings</span>
+          <span>published high-score listings</span>
         </div>
       </section>
 
